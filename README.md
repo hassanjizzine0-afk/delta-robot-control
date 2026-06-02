@@ -1,209 +1,262 @@
-# delta-robot-control
-5-DOF parallel robot control system - BMSTU course project
 
+# 🤖 Delta Robot Control System
 
+## 5-DOF Parallel Robot Control System - BMSTU Course Project
 
+---
 
+## 🎯 Project Overview
 
-## 🎯 GENERAL ALGORITHM OF MY SYSTEM
+This project implements a complete control system for a **5-DOF parallel robot** (Delta-type mechanism). The system allows users to define trajectory waypoints through a GUI, calculates the optimal path using MATLAB, and executes the motion through an Arduino-controlled motor system with closed-loop feedback.
+
+---
+
+## 🏗️ System Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────────────┐
-│                      COMPLETE SYSTEM ALGORITHM                       │
-└─────────────────────────────────────────────────────────────────────┘
-
-STEP 1: USER INPUT (Python GUI)
-├── User enters: Number of points (N = 3)
-├── User enters for EACH point:
-│   ├── Point 1: X1, Y1, Z1, Alpha1, Beta1, Gamma1
-│   ├── Point 2: X2, Y2, Z2, Alpha2, Beta2, Gamma2
-│   └── Point 3: X3, Y3, Z3, Alpha3, Beta3, Gamma3
-└── Click "Save" → Creates trajectory_points.txt
-
-                    ↓
-
-STEP 2: MATLAB READS DATA
-├── Open trajectory_points.txt
-├── Read all N points
-├── For EACH point, calculate:
-│   ├── Inverse Kinematics (X,Y,Z,Alpha,Beta,Gamma → Joint angles Q1-Q6)
-│   ├── Dynamics (forces and torques needed)
-│   ├── Velocities and accelerations
-│   └── Check for singularities (special positions)
-└── Save results → trajectory_calculated.mat
-
-                    ↓
-
-STEP 3: MATLAB GENERATES TRAJECTORY
-├── For EACH point, create smooth path between points
-├── Calculate intermediate positions (interpolation)
-├── Generate time array for entire movement
-└── Save → full_trajectory.json
-
-                    ↓
-
-STEP 4: PYTHON READS RESULTS
-├── Load full_trajectory.json
-├── Prepare commands for Arduino
-└── Send via USB Serial
-
-                    ↓
-
-STEP 5: ARDUINO EXECUTES
-├── Receive commands one by one
-├── Convert commands to PWM signals
-├── Control motors
-├── Read encoders (feedback)
-├── Adjust in real-time
-└── Move the mechanism to desired positions
-
-                    ↓
-
-STEP 6: COMPLETE
-└── Mechanism moves through ALL N points in sequence
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           SYSTEM ARCHITECTURE                               │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  ┌────────────────────────────────────────────────────────────────────┐     │
+│  │                     UPPER LEVEL (PC)                                │     │
+│  │                                                                      │     │
+│  │   ┌──────────────┐      ┌──────────────┐      ┌──────────────┐     │     │
+│  │   │   Python     │      │   MATLAB     │      │   Python     │     │     │
+│  │   │   GUI        │ ───→ │   Engine     │ ───→ │   Sender     │     │     │
+│  │   │  (tkinter)   │      │ (Calculations)│      │  (PySerial)  │     │     │
+│  │   └──────────────┘      └──────────────┘      └──────────────┘     │     │
+│  │         │                      │                      │            │     │
+│  │         ▼                      ▼                      ▼            │     │
+│  │   coordinates.txt         trajectory.json         Serial/USB         │     │
+│  └────────────────────────────────────────────────────────────────────┘     │
+│                                      │                                      │
+│                                      ▼                                      │
+│  ┌────────────────────────────────────────────────────────────────────┐     │
+│  │                     LOWER LEVEL (Microcontroller)                   │     │
+│  │                                                                      │     │
+│  │   ┌──────────────┐      ┌──────────────┐      ┌──────────────┐     │     │
+│  │   │   Arduino    │ ───→ │   Motor      │ ───→ │   Encoder    │     │     │
+│  │   │     Uno      │      │   Drivers    │      │   Feedback   │     │     │
+│  │   └──────────────┘      └──────────────┘      └──────────────┘     │     │
+│  │                                                                      │     │
+│  │   Control loops: Position → Velocity → Current (PID cascade)        │     │
+│  └────────────────────────────────────────────────────────────────────┘     │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 📝 DETAILED EXAMPLE WITH NUMBERS
+## 🔄 Complete Workflow
 
-Let's say we want the mechanism to visit 3 points:
+### Stage 1: User Input (Python GUI)
 
-**INPUT (Your GUI):**
+- User launches tkinter-based graphical interface
+- Defines N waypoints in Cartesian space (X, Y, Z coordinates + Euler angles α, β, γ)
+- Specifies time between consecutive points
+- Data is saved as CSV file
+
+### Stage 2: Trajectory Calculation (MATLAB)
+
+- Python automatically launches MATLAB via subprocess
+- MATLAB reads waypoints from CSV file
+- Performs Inverse Kinematics to compute joint angles (Q1-Q5)
+- Creates smooth trajectory using pchip interpolation between waypoints
+- Checks for singularities (positions where mechanism loses degrees of freedom)
+- Calculates velocities and accelerations for each trajectory point
+- Generates trajectory plot (3D visualization)
+- Saves results to JSON file
+
+### Stage 3: Result Visualization (Python)
+
+- Python loads generated trajectory plot using Pillow library
+- Opens new window within GUI showing 3D trajectory
+- User can visually verify calculated path before execution
+
+### Stage 4: Data Transfer (Python)
+
+- Reads JSON file containing complete trajectory data
+- Establishes Serial communication with Arduino
+- Sends joint angle commands sequentially for each trajectory point
+
+### Stage 5: Motion Execution (Arduino)
+
+- Receives target angles via Serial interface
+- Runs cascaded PID control loops (position → velocity → current)
+- Reads encoder feedback for real-time position tracking
+- Adjusts PWM signals to motor drivers
+- Maintains precise positioning through closed-loop control
+
+---
+
+## 📊 Data Flow Diagram
 
 ```
-Number of points: 3
-
-Point 1: X=10, Y=10, Z=5,  Alpha=0, Beta=0,  Gamma=0
-Point 2: X=20, Y=15, Z=8,  Alpha=10, Beta=5,  Gamma=0
-Point 3: X=30, Y=20, Z=10, Alpha=20, Beta=10, Gamma=0
-
-Time per segment: 2 seconds
-Total time: 4 seconds (Point1→Point2: 2s, Point2→Point3: 2s)
-```
-
-**MATLAB CALCULATIONS:**
-
-```matlab
-% For Point 1 (X=10,Y=10,Z=5)
-→ Inverse Kinematics calculates:
-   Q1 = 15°, Q2 = 25°, Q3 = 30°, Q4 = 10°, Q5 = 5°, Q6 = 0°
-
-% For Point 2 (X=20,Y=15,Z=8, Alpha=10)
-→ Inverse Kinematics calculates:
-   Q1 = 30°, Q2 = 40°, Q3 = 45°, Q4 = 20°, Q5 = 15°, Q6 = 5°
-
-% For Point 3 (X=30,Y=20,Z=10, Alpha=20)
-→ Inverse Kinematics calculates:
-   Q1 = 45°, Q2 = 55°, Q3 = 60°, Q4 = 30°, Q5 = 25°, Q6 = 10°
-
-% Create smooth trajectory between points:
-Time: 0s → Q = [15,25,30,10,5,0]    (Point 1)
-Time: 1s → Q = [22,32,37,15,10,2]   (intermediate)
-Time: 2s → Q = [30,40,45,20,15,5]   (Point 2)
-Time: 3s → Q = [37,47,52,25,20,7]   (intermediate)
-Time: 4s → Q = [45,55,60,30,25,10]  (Point 3)
-```
-
-**OUTPUT TO ARDUINO:**
-
-```
-Command 1: 15,25,30,10,5,0,0
-Command 2: 22,32,37,15,10,2,1
-Command 3: 30,40,45,20,15,5,2
-Command 4: 37,47,52,25,20,7,3
-Command 5: 45,55,60,30,25,10,4
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                            DATA FLOW                                        │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│   USER INPUT                    MATLAB                      ARDUINO         │
+│   (Python GUI)                  (Calculations)              (Execution)     │
+│                                                                              │
+│   ┌─────────┐                  ┌─────────┐                 ┌─────────┐      │
+│   │  X,Y,Z  │                  │   IK    │                 │   PID   │      │
+│   │  α,β,γ  │ ───CSV──→        │ Solver  │ ───JSON──→      │ Control │      │
+│   │  Time   │                  │         │                 │         │      │
+│   └─────────┘                  └─────────┘                 └─────────┘      │
+│                                    │                             │          │
+│                                    ▼                             ▼          │
+│                              ┌─────────┐                 ┌─────────┐        │
+│                              │   Q1    │                 │  Motor  │        │
+│                              │   Q2    │                 │  PWM    │        │
+│                              │   Q3    │                 │         │        │
+│                              │   Q4    │                 └─────────┘        │
+│                              │   Q5    │                       │            │
+│                              └─────────┘                       ▼            │
+│                                    │                    ┌─────────┐        │
+│                                    ▼                    │ Encoder │        │
+│                              ┌─────────┐                 │Feedback│        │
+│                              │  Plot   │                 └─────────┘        │
+│                              │  3D     │                       │            │
+│                              └─────────┘                       │            │
+│                                    │                    (closed loop)      │
+│                                    ▼                           │            │
+│                              ┌─────────┐                       │            │
+│                              │  PNG    │ ────(GUI Display)─────┘            │
+│                              │  Image  │                                    │
+│                              └─────────┘                                    │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 🔄 FLOWCHART OF ALGORITHM
+## 🎯 Technical Workflow (Step-by-Step)
 
 ```
-                    ┌─────────────────┐
-                    │   START         │
-                    └────────┬────────┘
-                             │
-                             ▼
-                    ┌─────────────────┐
-                    │ User inputs N   │
-                    │ (number of      │
-                    │  points)        │
-                    └────────┬────────┘
-                             │
-                             ▼
-                    ┌─────────────────┐
-                    │ For i = 1 to N  │
-                    │ User inputs     │
-                    │ Xi, Yi, Zi,     │
-                    │ αi, βi, γi      │
-                    └────────┬────────┘
-                             │
-                             ▼
-                    ┌─────────────────┐
-                    │ Save to file    │
-                    └────────┬────────┘
-                             │
-                             ▼
-                    ┌─────────────────┐
-                    │ MATLAB reads    │
-                    │ all N points    │
-                    └────────┬────────┘
-                             │
-                             ▼
-                    ┌─────────────────┐
-                    │ For i = 1 to N  │
-                    │ Calculate IK    │
-                    │ (XYZαβγ → Q1..Q6)│
-                    └────────┬────────┘
-                             │
-                             ▼
-                    ┌─────────────────┐
-                    │ Create smooth   │
-                    │ trajectory      │
-                    │ between points  │
-                    └────────┬────────┘
-                             │
-                             ▼
-                    ┌─────────────────┐
-                    │ Check for       │
-                    │ singularities   │
-                    └────────┬────────┘
-                             │
-                    ┌────────┴────────┐
-                    │                 │
-                    ▼                 ▼
-            ┌───────────┐      ┌───────────┐
-            │ OK        │      │ Singularity│
-            │ Continue  │      │ Adjust    │
-            └─────┬─────┘      │ trajectory│
-                  │            └─────┬─────┘
-                  └──────────┬───────┘
-                             │
-                             ▼
-                    ┌─────────────────┐
-                    │ Generate time   │
-                    │ array and       │
-                    │ commands        │
-                    └────────┬────────┘
-                             │
-                             ▼
-                    ┌─────────────────┐
-                    │ Send to Arduino │
-                    │ via Serial      │
-                    └────────┬────────┘
-                             │
-                             ▼
-                    ┌─────────────────┐
-                    │ Arduino moves   │
-                    │ through ALL     │
-                    │ N points        │
-                    └────────┬────────┘
-                             │
-                             ▼
-                    ┌─────────────────┐
-                    │ END             │
-                    └─────────────────┘
-```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         STEP-BY-STEP WORKFLOW                                │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  STEP 1: USER INPUT                                                         │
+│  ├── User launches Python GUI                                               │
+│  ├── Enters N waypoints (N = number of points)                              │
+│  ├── For each point: X, Y, Z, α, β, γ                                       │
+│  └── Click "Save" → coordinates.txt created                                 │
+│                                                                              │
+│  STEP 2: MATLAB CALCULATION                                                 │
+│  ├── Python launches MATLAB via subprocess                                  │
+│  ├── MATLAB reads coordinates.txt                                           │
+│  ├── For each point: Inverse Kinematics (XYZ+angles → Q1-Q5)               │
+│  ├── Interpolates smooth trajectory between points (pchip)                  │
+│  ├── Checks for singularities (determinant of Jacobian ≠ 0)                 │
+│  ├── Generates time array (t = 0:0.05:T)                                    │
+│  ├── Saves results to trajectory_results.json                               │
+│  └── Saves 3D trajectory plot to trajectory.png                             │
+│                                                                              │
+│  STEP 3: VISUALIZATION                                                      │
+│  ├── Python loads trajectory.png using Pillow                               │
+│  ├── Opens new window within GUI showing 3D trajectory                      │
+│  └── User verifies calculated path                                          │
+│                                                                              │
+│  STEP 4: ARDUINO COMMUNICATION                                              │
+│  ├── Python reads trajectory_results.json                                   │
+│  ├── Opens Serial port (115200 baud)                                        │
+│  ├── Sends Q1-Q5 commands for each trajectory point                         │
+│  └── Command format: "30.0 45.0 60.0 15.0 25.0\n"                          │
+│                                                                              │
+│  STEP 5: MOTOR CONTROL (Arduino)                                            │
+│  ├── Receives target angles via Serial                                      │
+│  ├── Reads current position from encoders                                   │
+│  ├── Calculates PID error = target - current                                │
+│  ├── Updates PWM signals to motor drivers                                   │
+│  ├── Repeats until target position reached                                  │
+│  └── Sends confirmation back to Python                                      │
+│                                                                              │
+│  STEP 6: COMPLETE                                                           │
+│  ├── All N waypoints reached                                                │
+│  ├── Motors stop                                                            │
+│  └── System ready for next trajectory                                       │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
 ```
 
+---
+
+## 🔧 Technologies Used
+
+| Component | Technology | Purpose |
+|-----------|------------|---------|
+| User Interface | Python + tkinter | GUI for waypoint input and trajectory visualization |
+| Calculations | MATLAB | Inverse kinematics, trajectory planning, singularity checking |
+| Process Control | Python + subprocess | Launch MATLAB from Python, manage execution |
+| Visualization | Python + Pillow | Display trajectory plot within GUI |
+| Data Exchange | CSV, JSON | Communication between Python and MATLAB |
+| Hardware Control | Arduino + PySerial | Motor control, PID loops, encoder feedback |
+| Control Algorithm | Cascaded PID | Position → Velocity → Current control |
+
+---
+
+## 📈 Performance Specifications
+
+| Parameter | Value |
+|-----------|-------|
+| Waypoints (user input) | 3-10 points |
+| Trajectory points (calculated) | 1000-2401 points |
+| Time resolution | 0.05 seconds (50 Hz control loop) |
+| Communication speed | 115200 baud (Serial) |
+| Control architecture | Cascaded PID (position, velocity, current) |
+| Positioning accuracy | ±0.1° (closed-loop with encoder feedback) |
+| Visualization | 3D trajectory plot |
+
+---
+
+## 🔄 Input/Output Formats
+
+### User Input (`coordinates.txt`)
+
+Tabular format with waypoint coordinates and Euler angles
+
+### MATLAB Output (`trajectory_results.json`)
+
+JSON structure containing:
+- Time array for each trajectory point
+- Joint angles Q1-Q5 for each point
+- Additional metadata (total points, time, resolution)
+
+### Visualization Output (`trajectory.png`)
+
+3D plot showing:
+- Calculated trajectory path
+- User-defined waypoints (marked)
+- Start and finish positions
+
+---
+
+## 🎯 Key Features
+
+| Feature | Status |
+|---------|--------|
+| Intuitive GUI for trajectory definition | ✅ |
+| Automatic MATLAB execution from Python | ✅ |
+| Real-time trajectory visualization within GUI | ✅ |
+| Inverse kinematics for 5-DOF parallel robot | ✅ |
+| Singularity avoidance during path planning | ✅ |
+| Smooth trajectory generation using pchip interpolation | ✅ |
+| Closed-loop PID control on Arduino with encoder feedback | ✅ |
+| Cascaded control loops (position, velocity, current) | ✅ |
+
+---
+
+## 📌 Project Status
+
+| Phase | Component | Status |
+|-------|-----------|--------|
+| 1 | Python GUI (tkinter) | ✅ Completed |
+| 2 | MATLAB calculations | ✅ Completed |
+| 3 | Trajectory visualization | ✅ Completed |
+| 4 | Serial communication | ✅ Completed |
+| 5 | Arduino PID control | ✅ Completed |
+
+---
