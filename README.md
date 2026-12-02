@@ -1,3 +1,9 @@
+
+
+<img width="300" height="500" alt="2YcCKn5R" src="https://github.com/user-attachments/assets/51a64739-a0cf-4e95-a656-8642bbcc2409" />
+
+
+
 # 5-DOF Delta Robot Control System
 
 Control system for a **5-DOF parallel (Delta-type) robot** — BMSTU course project.
@@ -6,6 +12,10 @@ trajectory, and an **Arduino Uno** executes the motion with **closed-loop cascad
 using encoder feedback.
 
 <img width="380" src="https://github.com/user-attachments/assets/91b4216f-01c6-4b8b-a779-fcea22c47849" />
+<img width="300" height="500" alt="2YcCKn5R" src="https://github.com/user-attachments/assets/51a64739-a0cf-4e95-a656-8642bbcc2409" />
+<img width="320" height="500" alt="liElIqH-" src="https://github.com/user-attachments/assets/6911cf2c-9cad-48df-b292-6b80d044488c" />
+
+
 
 **Video:** 
 
