@@ -7,20 +7,24 @@ using encoder feedback.
 
 <img width="380" src="https://github.com/user-attachments/assets/91b4216f-01c6-4b8b-a779-fcea22c47849" />
 
-**Video:** https://github.com/user-attachments/assets/81a3c3f3-e4e3-4b23-a534-e3cdc967f56e
+**Video:** 
+
+https://github.com/user-attachments/assets/81a3c3f3-e4e3-4b23-a534-e3cdc967f56e
+
+
 
 > **Team project (3 people).** My role: system integration — Python GUI ↔ MATLAB ↔ Arduino,
 > serial communication (PySerial, 115200 baud), end-to-end data transfer, and debugging.
 
 ## How it works
 
-<img width="600" height="300" alt="image" src="https://github.com/user-attachments/assets/d36a6439-b289-4256-bf5a-a45db253f9bd" />
+<img width="700" height="350" alt="image" src="https://github.com/user-attachments/assets/d36a6439-b289-4256-bf5a-a45db253f9bd" />
 
 1. **Input (Python GUI, tkinter).** The user enters N waypoints — Cartesian coordinates
 (X, Y, Z) + Euler angles (α, β, γ) — or joint coordinates directly, plus timing.
 Data is saved to `coordinates.txt`.
 
-<img width="400" src="https://github.com/user-attachments/assets/8f9a77d9-f76c-406b-ac71-049972e7cb99" />
+<img width="650" height="400" alt="image" src="https://github.com/user-attachments/assets/b893ca4b-d704-476a-b871-c45e77988d7b" />
 
 2. **Computation (MATLAB).** Inverse kinematics converts each waypoint into joint angles
 Q1–Q5 (lower platform: Q1–Q3 absolute, upper platform: Q4–Q5 incremental).
