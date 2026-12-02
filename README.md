@@ -97,7 +97,3 @@ python3 main.py
 Choose the input mode (Cartesian or joint coordinates), enter a waypoint and timing,
 press **Сохранить** — the data is written to `coordinates.txt` / `generalized_coordinates.txt`.
 
-## Author
-
-**Hassan Jizzine** — MSc student in Robotics and Mechatronics, BMSTU (Moscow).
-Interests: ROS 1 / ROS 2, SLAM, mobile robotics, motion control.
